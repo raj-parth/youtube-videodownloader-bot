@@ -57,12 +57,34 @@ def format_duration(seconds: int) -> str:
     return f"{minutes}:{secs:02d}"
 
 
+def _get_cookiefile_path() -> str | None:
+    """Return path to a Netscape cookies.txt file if configured."""
+    cookies_file = os.getenv("YOUTUBE_COOKIES_FILE", "").strip()
+    if cookies_file and Path(cookies_file).is_file():
+        return cookies_file
+
+    default_file = Path("cookies.txt")
+    if default_file.is_file():
+        return str(default_file)
+
+    cookies_content = os.getenv("YOUTUBE_COOKIES", "").strip()
+    if cookies_content:
+        target = Path(tempfile.gettempdir()) / "ytbot_cookies.txt"
+        target.write_text(cookies_content + "\n", encoding="utf-8")
+        return str(target)
+
+    return None
+
+
 def _extract_info_sync(url: str) -> VideoInfo:
     ydl_opts: dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
     }
+    cookiefile = _get_cookiefile_path()
+    if cookiefile:
+        ydl_opts["cookiefile"] = cookiefile
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=False)
         if not info:
@@ -89,6 +111,9 @@ def _build_ydl_opts(quality: str, output_dir: Path) -> tuple[dict[str, Any], boo
         "no_warnings": True,
         "restrictfilenames": True,
     }
+    cookiefile = _get_cookiefile_path()
+    if cookiefile:
+        base_opts["cookiefile"] = cookiefile
 
     if quality == "audio":
         base_opts["format"] = "bestaudio/best"

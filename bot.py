@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 
 from dotenv import load_dotenv
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ChatAction
 from telegram.ext import (
     Application,
@@ -80,7 +80,10 @@ async def handle_url_message(update: Update, context: ContextTypes.DEFAULT_TYPE)
         info = await get_video_info(text)
     except Exception as exc:
         logger.exception("Failed to fetch video info for %s", text)
-        await status_msg.edit_text(f"Could not fetch video info: {exc}")
+        await status_msg.edit_text(
+            f"Could not fetch video info: {exc}",
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
+        )
         return
 
     token = uuid.uuid4().hex[:10]

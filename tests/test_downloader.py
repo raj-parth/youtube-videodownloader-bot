@@ -2,7 +2,12 @@
 
 from pathlib import Path
 
-from downloader import _build_ydl_opts, format_duration, is_valid_youtube_url
+from downloader import (
+    _build_ydl_opts,
+    _get_cookiefile_path,
+    format_duration,
+    is_valid_youtube_url,
+)
 
 
 def test_is_valid_youtube_url() -> None:
@@ -32,3 +37,11 @@ def test_build_ydl_opts_video(tmp_path: Path) -> None:
     assert is_audio is False
     assert "height<=720" in opts["format"]
     assert opts["merge_output_format"] == "mp4"
+
+
+def test_get_cookiefile_path_from_env(monkeypatch, tmp_path: Path) -> None:
+    cookie_file = tmp_path / "my_cookies.txt"
+    cookie_file.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
+    monkeypatch.setenv("YOUTUBE_COOKIES_FILE", str(cookie_file))
+    assert _get_cookiefile_path() == str(cookie_file)
+
